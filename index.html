@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Торговые Сигналы</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-main: #0b0e14;
+            --bg-card: #151a25;
+            --text-main: #ffffff;
+            --text-muted: #8c97a7;
+            --accent-cyan: #3bd8ba;
+            --accent-blue: #4a8deb;
+            --btn-gradient: linear-gradient(90deg, #3bd8ba 0%, #4a8deb 100%);
+            --border-color: #222938;
+            --red-signal: #ff4d4d;
+            --green-signal: #00e676;
+            --orange-text: #ff9800;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .header { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; margin-bottom: 25px; }
+        .header-icon { width: 24px; height: 24px; border: 2px solid white; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .header-icon::after { content: ''; width: 10px; height: 10px; background: white; border-radius: 50%; }
+
+        .section-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+        /* Выбор валюты */
+        .select-box {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            width: 100%;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            appearance: none;
+            outline: none;
+            margin-bottom: 25px;
+            cursor: pointer;
+        }
+
+        /* Сетка времени экспирации */
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .time-btn {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px 5px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .time-btn.active {
+            border-color: var(--accent-cyan);
+            background-color: rgba(59, 216, 186, 0.1);
+        }
+
+        .time-val { font-size: 16px; font-weight: 600; color: white; }
+        .time-sub { font-size: 11px; color: var(--text-muted); }
+
+        /* Кнопка сигнала */
+        .generate-btn {
+            background: var(--btn-gradient);
+            border: none;
+            border-radius: 12px;
+            width: 100%;
+            padding: 18px;
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            transition: opacity 0.2s;
+        }
+        .generate-btn:active { opacity: 0.8; }
+        .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Блок результата */
+        .result-container {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            display: none; /* Скрыто по умолчанию */
+            border: 1px solid var(--border-color);
+        }
+
+        .result-container.show { display: block; }
+
+        .res-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+        .res-subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 20px; }
+
+        .res-box {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .res-box-title { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+        .res-val { font-size: 20px; font-weight: 700; }
+        
+        .val-sell { color: var(--red-signal); }
+        .val-buy { color: var(--green-signal); }
+        .val-low { color: var(--orange-text); }
+        .val-high { color: var(--green-signal); }
+
+        .timestamp { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <div class="header-icon"></div>
+        Торговые Сигналы
+    </div>
+
+    <div class="section-title">ВАЛЮТНАЯ ПАРА</div>
+    <select class="select-box" id="pairSelect">
+        <option value="OTC EUR/USD">OTC EUR/USD</option>
+        <option value="OTC GBP/USD">OTC GBP/USD</option>
+        <option value="OTC USD/JPY">OTC USD/JPY</option>
+        <option value="EUR/USD">EUR/USD</option>
+        <option value="BTC/USD">BTC/USD</option>
+    </select>
+
+    <div class="section-title">ВРЕМЯ ЭКСПИРАЦИИ</div>
+    <div class="time-grid" id="timeGrid">
+        <div class="time-btn active" data-time="5s" data-full="5 seconds">
+            <div class="time-val">5s</div>
+            <div class="time-sub">5 seconds</div>
+        </div>
+        <div class="time-btn" data-time="15s" data-full="15 seconds">
+            <div class="time-val">15s</div>
+            <div class="time-sub">15 seconds</div>
+        </div>
+        <div class="time-btn" data-time="30s" data-full="30 seconds">
+            <div class="time-val">30s</div>
+            <div class="time-sub">30 seconds</div>
+        </div>
+        <div class="time-btn" data-time="1m" data-full="1 minute">
+            <div class="time-val">1m</div>
+            <div class="time-sub">1 minute</div>
+        </div>
+        <div class="time-btn" data-time="3m" data-full="3 minutes">
+            <div class="time-val">3m</div>
+            <div class="time-sub">3 minutes</div>
+        </div>
+        <div class="time-btn" data-time="5m" data-full="5 minutes">
+            <div class="time-val">5m</div>
+            <div class="time-sub">5 minutes</div>
+        </div>
+        <div class="time-btn" data-time="30m" data-full="30 minutes">
+            <div class="time-val">30m</div>
+            <div class="time-sub">30 minutes</div>
+        </div>
+    </div>
+
+    <button class="generate-btn" id="generateBtn">
+        ⚡ Получить сигнал
+    </button>
+
+    <div class="result-container" id="resultBox">
+        <div class="res-title">Сигнал сгенерирован!</div>
+        <div class="res-subtitle" id="resPairTime">OTC EUR/USD 5s</div>
+
+        <div class="res-box">
+            <div class="res-box-title">НАПРАВЛЕНИЕ СИГНАЛА</div>
+            <div class="res-val" id="resDirection">Продавать</div>
+        </div>
+
+        <div class="res-box">
+            <div class="res-box-title">УРОВЕНЬ УВЕРЕННОСТИ</div>
+            <div class="res-val" id="resConfidence">Низкий</div>
+        </div>
+
+        <div class="timestamp" id="resTimestamp">13:01:59</div>
+    </div>
+</div>
+
+<script>
+    // Логика выбора времени
+    const timeBtns = document.querySelectorAll('.time-btn');
+    let selectedTime = '5s';
+
+    timeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            timeBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedTime = btn.getAttribute('data-time');
+        });
+    });
+
+    // Логика генерации сигнала
+    const generateBtn = document.getElementById('generateBtn');
+    const resultBox = document.getElementById('resultBox');
+    
+    generateBtn.addEventListener('click', () => {
+        // Имитация загрузки
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = '⏳ Анализ рынка...';
+        resultBox.classList.remove('show');
+
+        setTimeout(() => {
+            // Возвращаем кнопку в исходное состояние
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = '⚡ Получить сигнал';
+
+            // Получаем выбранные данные
+            const pair = document.getElementById('pairSelect').value;
+            document.getElementById('resPairTime').innerText = `${pair}  ${selectedTime}`;
+
+            // Рандомизатор направления
+            const directions = [
+                { text: 'Покупать', class: 'val-buy' },
+                { text: 'Продавать', class: 'val-sell' }
+            ];
+            const randDir = directions[Math.floor(Math.random() * directions.length)];
+            const dirElement = document.getElementById('resDirection');
+            dirElement.innerText = randDir.text;
+            dirElement.className = `res-val ${randDir.class}`;
+
+            // Рандомизатор уверенности
+            const confidences = [
+                { text: 'Низкий', class: 'val-low' },
+                { text: 'Средний', class: 'val-buy' }, // Используем зеленый для среднего
+                { text: 'Высокий', class: 'val-high' }
+            ];
+            const randConf = confidences[Math.floor(Math.random() * confidences.length)];
+            const confElement = document.getElementById('resConfidence');
+            confElement.innerText = randConf.text;
+            confElement.className = `res-val ${randConf.class}`;
+
+            // Текущее время
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('ru-RU');
+            document.getElementById('resTimestamp').innerText = timeString;
+
+            // Показываем результат
+            resultBox.classList.add('show');
+            
+            // Прокручиваем вниз, чтобы было видно результат (для мобилок)
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+        }, 1500); // Задержка 1.5 секунды для имитации работы
+    });
+</script>
+
+</body>
+</html>
